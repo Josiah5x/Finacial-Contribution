@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Expenses | DailyCollect{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Expenses</h3>
+        <p class="text-muted mb-0">Manage and monitor business expenses.</p>
+    </div>
+
+    <a href="{% url 'expenses:expense_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i> Add Expense
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                        <th>Recorded By</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td>{{ expense.date|date:"d M Y" }}</td>
+                        <td>{{ expense.title }}</td>
+                        <td>{{ expense.category }}</td>
+                        <td>₦{{ expense.amount|floatformat:2 }}</td>
+                        <td>{{ expense.created_by }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            No expenses recorded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+</div> {% endblock %}
