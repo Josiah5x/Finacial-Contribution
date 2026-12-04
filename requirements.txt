@@ -1,9 +1,23 @@
 
+# Django Framework
 Django==6.0.7
+
+# Database - Neon PostgreSQL
 dj-database-url>=2.2.0,<4.0
 psycopg2-binary>=2.9.9,<3.0
+
+# Environment Variables
 python-decouple>=3.8,<4.0
 python-dotenv>=1.0.0,<2.0
+
+# Static Files
 whitenoise>=6.8.0,<7.0
+
+# Image Processing
 Pillow>=10.4.0
+
+# HTTP Requests - Paystack API
 requests>=2.32.0,<3.0
+
+# PDF Generation / Reports
+reportlab>=4.2.0,<6.0
