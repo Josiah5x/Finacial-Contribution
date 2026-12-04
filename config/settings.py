@@ -26,13 +26,6 @@ load_dotenv()
 
 
 
-ALLOWED_HOSTS = [
-    '.vercel.app',
-    'localhost',
-    '127.0.0.1',
-    'testserver',
-]
-
 # Required for POST requests from the custom domain (CSRF protection)
 CSRF_TRUSTED_ORIGINS = [
     'https://*.vercel.app',
@@ -54,7 +47,17 @@ DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# ALLOWED_HOSTS = []
+
+ALLOWED_HOSTS = [
+    '.vercel.app',
+    'localhost',
+    '127.0.0.1',
+    'testserver',
+]
+# ALLOWED_HOSTS = []
+# ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.vercel.app']
+
 
 
 # Application definition
