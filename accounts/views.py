@@ -7,6 +7,12 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse_lazy
 from django.contrib.messages import get_messages
 
+from django.contrib.auth.hashers import make_password
+from django.core.exceptions import ValidationError
+
+from .models import PendingMemberRegistration
+from .services import generate_email_otp, verify_email_otp
+
 from .models import User
 from .forms import LoginForm, CreateUserForm, UpdateUserForm
 from .decorators import role_required
@@ -18,7 +24,6 @@ from django.db import transaction
 from members.models import Member
 
 
-from django.core.exceptions import ValidationError
 
 from .forms import (
     LoginForm,
@@ -176,53 +181,41 @@ def member_register(request):
         form = MemberRegistrationForm(request.POST)
 
         if form.is_valid():
-            email = form.cleaned_data['email'].strip().lower()
+            data = form.cleaned_data
+            email = data['email'].strip().lower()
 
             try:
-                with transaction.atomic():
+                # Remove previous incomplete registration for this email
+                PendingMemberRegistration.objects.filter(
+                    email__iexact=email
+                ).delete()
 
-                    # Create inactive user account.
-                    user = User.objects.create_user(
-                        username=form.cleaned_data['username'],
-                        first_name=form.cleaned_data['first_name'],
-                        last_name=form.cleaned_data['last_name'],
-                        email=email,
-                        phone=form.cleaned_data['phone'],
-                        password=form.cleaned_data['password1'],
-                        role=User.Role.MEMBER,
-                        is_active=False
-                    )
-
-                    # Create pending member profile.
-                    Member.objects.create(
-                        user=user,
-                        first_name=user.first_name,
-                        last_name=user.last_name,
-                        phone=user.phone,
-                        email=user.email,
-                        status=Member.Status.PENDING
-                    )
-
-                    # Send the HTML verification email.
-                    generate_email_otp(email)
-
-                # Remember the email for the verification page.
-                request.session['pending_verification_email'] = email
-
-                messages.success(
-                    request,
-                    'Registration submitted! Check your email for your verification code.'
+                # Store registration temporarily
+                PendingMemberRegistration.objects.create(
+                    first_name=data['first_name'],
+                    last_name=data['last_name'],
+                    username=data['username'],
+                    email=email,
+                    phone=data['phone'],
+                    password_hash=make_password(data['password1']),
+                    business_code=data.get('business_code', '')
                 )
+
+                # Send OTP
+                generate_email_otp(email)
+
+                request.session['pending_verification_email'] = email
 
                 return redirect('accounts:verify_email')
 
-            except ValidationError as error:
-                form.add_error(None, error)
+            except Exception as error:
+                PendingMemberRegistration.objects.filter(
+                    email__iexact=email
+                ).delete()
 
-            except Exception:
                 messages.error(
                     request,
-                    'We could not send your verification email. Please try again.'
+                    f'Unable to send verification email: {error}'
                 )
 
     else:
@@ -233,6 +226,8 @@ def member_register(request):
         'accounts/member_register.html',
         {'form': form}
     )
+
+
 
 
 def verify_email(request):
@@ -258,10 +253,39 @@ def verify_email(request):
 
                 if verified:
 
-                    # Clear previous registration messages.
-                    storage = get_messages(request)
-                    for message in storage:
-                        pass
+                    with transaction.atomic():
+
+                        pending = PendingMemberRegistration.objects.get(
+                            email__iexact=email
+                        )
+
+                        # Create actual user only after verification
+                        user = User(
+                            username=pending.username,
+                            first_name=pending.first_name,
+                            last_name=pending.last_name,
+                            email=pending.email,
+                            phone=pending.phone,
+                            role=User.Role.MEMBER,
+                            is_active=False
+                        )
+
+                        # Reuse the securely hashed password
+                        user.password = pending.password_hash
+                        user.save()
+
+                        # Create member profile
+                        Member.objects.create(
+                            user=user,
+                            first_name=pending.first_name,
+                            last_name=pending.last_name,
+                            phone=pending.phone,
+                            email=pending.email,
+                            status=Member.Status.PENDING
+                        )
+
+                        # Remove temporary registration
+                        pending.delete()
 
                     request.session.pop(
                         'pending_verification_email',
@@ -279,6 +303,13 @@ def verify_email(request):
                     'otp',
                     'Invalid or expired verification code.'
                 )
+
+            except PendingMemberRegistration.DoesNotExist:
+                messages.error(
+                    request,
+                    'Registration details were not found. Please register again.'
+                )
+                return redirect('accounts:register')
 
             except ValidationError as error:
                 form.add_error('otp', error)

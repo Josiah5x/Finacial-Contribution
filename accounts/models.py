@@ -74,3 +74,21 @@ class EmailOTP(models.Model):
         ordering = ['-created_at']
         verbose_name = 'Email OTP'
         verbose_name_plural = 'Email OTPs'
+
+
+class PendingMemberRegistration(models.Model):
+    first_name = models.CharField(max_length=150)
+    last_name = models.CharField(max_length=150)
+    username = models.CharField(max_length=150, unique=True)
+    email = models.EmailField(unique=True)
+    phone = models.CharField(max_length=20)
+    password_hash = models.CharField(max_length=128)
+    business_code = models.CharField(max_length=30, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.email
+
+
+
+
