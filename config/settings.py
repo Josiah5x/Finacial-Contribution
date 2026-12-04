@@ -20,7 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Add these at the top of your settings.py
 from dotenv import load_dotenv
-from urllib.parse import urlparse, parse_qsl
+# from urllib.parse import urlparse, parse_qsl
 
 load_dotenv()
 
@@ -43,11 +43,16 @@ SECRET_KEY = os.environ.get(
     'django-insecure-local-development-only-key'
 )
 
-DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
+# DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# DEBUG = True
 
-# ALLOWED_HOSTS = []
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-local-development-only-key'
+)
+
+DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 
 ALLOWED_HOSTS = [
     '.vercel.app',
@@ -55,9 +60,10 @@ ALLOWED_HOSTS = [
     '127.0.0.1',
     'testserver',
 ]
-# ALLOWED_HOSTS = []
-# ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.vercel.app']
 
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.vercel.app',
+]
 
 
 # Application definition
@@ -138,7 +144,7 @@ DATABASES = {
 }
 
 # Replace the DATABASES section of your settings.py with this
-tmpPostgres = urlparse(os.getenv("DATABASE_URL"))
+# tmpPostgres = urlparse(os.getenv("DATABASE_URL"))
 
 DATABASES = {
     'default': {
@@ -221,6 +227,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # ////////////// payment/////////////
 
+# PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY')
 PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY')
 PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY', default='')
 
